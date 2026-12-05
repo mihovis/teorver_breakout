@@ -4,4 +4,7 @@ __all__ = [
     "settings",
     "mechanics",
     "storage",
+    "paddle",
+    "engine",
+    "ball",
 ]
