@@ -7,5 +7,42 @@ class GameEngine:
     """ Управляет игровым циклом, состояниями, физикой и отрисовкой картинки.
     
     Аттрибуты:
-
+    headless: Режим без создания окна (используется для автотестов).
+    
+    
     """
+    def __init__ (self, headless: bool = False) -> None:
+        """ Инициализирует pygame, экран, часы и шрифты
+        
+        Аргументы:
+            headless: Если ``True``, рендеринг идет в буферную поверхность без окна
+        
+        """
+        if not pygame.get_init():
+            pygame.init()
+        
+        self.headless = headless
+        if headless:
+            self.screen = pygame.Surface((settings.SCREEN_WIDTH, settings.SCREEN_HEIGHT))
+        else:
+            self.screen = pygame.display.set_mode((settings.SCREEN_WIDTH, settings.SCREEN_HEIGHT))
+            pygame.display.set_caption(settings.GAME_TITLE)
+
+        self.clock = pygame.time.Clock()
+        self.running = True
+
+        self.font = pygame.font.SysFont("arial,dejavusans", 18, bold=True)
+        self.small_font = pygame.font.SysFont("arial,dejavusans", 12, bold=True)
+        self.title_font = pygame.font.SysFont("arial,dejavusans", 34, bold=True)
+
+    def run(self) -> None:
+        """запускает базовый цикл окна до закрытия"""
+        while self.running:
+            self.clock.tick(settings.FPS)
+            for event in pygame.event.get():
+                if event.type == pygame.QUIT:
+                    self.running = False
+            self.screen.fill(settings.BG_COLOR)
+            if not self.headless:
+                pygame.display.flip()
+        pygame.quit()
