@@ -2,11 +2,15 @@
 
 import pygame
 from game import settings
+from game.bricks import Brick
+from game.mechanics import PowerUp
+from game.paddle import Paddle
+from game.storage import load_results
 
 class GameEngine:
     """ Управляет игровым циклом, состояниями, физикой и отрисовкой картинки.
     
-    Аттрибуты:
+    Attributes:
     headless: Режим без создания окна (используется для автотестов).
     
     
@@ -34,6 +38,19 @@ class GameEngine:
         self.font = pygame.font.SysFont("arial,dejavusans", 18, bold=True)
         self.small_font = pygame.font.SysFont("arial,dejavusans", 12, bold=True)
         self.title_font = pygame.font.SysFont("arial,dejavusans", 34, bold=True)
+
+        self.paddle = Paddle()
+        self.bricks: list[Brick] = []
+        self.powerups: list[PowerUp] = []
+
+        self.state = "menu"  # начальное состояние игры
+        self.score = 0
+        self.lives = settings.INITIAL_LIVES
+        self.level = 1
+        records = load_results()
+        self.best_score = int(records[0]["score"]) if records else 0
+
+#ждем методы мяча и тд
 
     def run(self) -> None:
         """запускает базовый цикл окна до закрытия"""

@@ -16,7 +16,7 @@ class Paddle:
         x: Точная горизонтальная координата левого края платформы.
     """
     
-    def __init__(self, screen_width: int = settings.SCREEN_HEIGHT, screen_height: int = settings.SCREEN_HEIGHT) -> None:
+    def __init__(self, screen_width: int = settings.SCREEN_WIDTH, screen_height: int = settings.SCREEN_HEIGHT) -> None:
         """
         Инициализирует платформу по центру в нижней части экрана.
 
