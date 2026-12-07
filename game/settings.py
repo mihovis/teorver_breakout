@@ -30,6 +30,23 @@ BRICK_HEIGHT = 36
 BRICK_GAP = 8
 BRICK_TOP = HUD_HEIGHT + 48
 
+BASIC_TOPICS = ("P(A)", "Дисперсия", "М.О.", "События", "Бернулли")
+ARMORED_TOPICS = ("Муавр-Лаплас", "ЦПТ", "Байес", "Чебышев")
+ARMORED_DAMAGED_TEXT = "А теперь без конспекта!"
+
+POWERUP_DROP_CHANCE = 0.25
+POWERUP_SPEED = 170.0
+POWERUP_DURATION = 8.0
+PHRASE_DURATION = 3.0
+
+PROFESSOR_PHRASES = (
+    "Это вы на первом курсе должны были знать!",
+    "Неверно, идите готовьтесь!",
+    "Формулу Байеса ночью разбуди - должны ответить!",
+    "Встретимся на пересдаче в субботу",
+    "Пока-пока",
+)
+
 BG_COLOR = (20, 26, 40)
 HUD_COLOR = (14, 18, 30)
 TEXT_COLOR = (240, 244, 250)
@@ -37,3 +54,9 @@ GOLD_COLOR = (245, 196, 81)
 
 PADDLE_COLOR = (128, 28, 44)
 BALL_COLOR = (250, 232, 148)
+BASIC_COLOR = (58, 122, 196)
+ARMORED_COLOR = (128, 72, 178) #Потом разберусь
+ARMORED_DAMAGED_COLOR = (214, 118, 44)
+BONUS_GREEN = (46, 178, 96)
+BONUS_CYAN = (56, 182, 236)
+PENALTY_RED = (214, 58, 68)

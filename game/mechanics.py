@@ -16,6 +16,33 @@ POWERUP_STYLES = {
 
 @dataclass
 class PowerUp:
+    """Падающий бонус или антибонус, выпадающий из разрушенного кирпича.
+    
+    Что у нас тут:
+        rect: Прямоугольник коллизии и отрисовки объекта.
+        kind: Идентификатор типа (``cheat_sheet``, ``lucky_ticket``, ``extra_question``).
+        active: Флаг активности объекта на игровом поле.
+    """
     rect: pygame.Rect
     kind: str
     active: bool = True
+
+    def update(self, dt: float) -> None:
+            """Смещает бонус вниз и деактивирует при выходе за нижнюю границу экрана.
+    
+            Ну понятно:
+                dt: Прошедшее время кадра в секундах.
+            """
+            if self.active:
+                self.rect.y += int(settings.POWERUP_SPEED * dt)
+                if self.rect.top > settings.SCREEN_HEIGHT:
+                    self.active = False
+
+    def draw(self, surface: pygame.Surface, font: pygame.font.Font) -> None:
+        if not self.active:
+            return
+        label_text, color = POWERUP_STYLES[self.kind]
+        pygame.draw.rect(surface, color, self.rect, border_radius=10)
+        pygame.draw.rect(surface, settings.TEXT_COLOR, self.rect, width=1, border_radius=10)
+        label = font.render(label_text, True, settings.TEXT_COLOR)
+        surface.blit(label, label.get_rect(center=self.rect.center))
