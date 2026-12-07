@@ -11,6 +11,13 @@ class Ball:
     Мяч, отскакивающий от стен, кирпичей и зачетки.
     
     Attributes:
+        x: Координата центра мяча по горизонтали.
+        y: Координата центра мяча по вертикали.
+        radius: Радиус мяча в пикселях.
+        base_speed: Базовая скорость мяча.
+        speed: Текущая скорость мяча.
+        vx: Горизонтальная составляющая вектора скорости.
+        vy: Вертикальная составляющая вектора скорости.
     """
     
     def __init__(
@@ -43,3 +50,16 @@ class Ball:
         self.vx = 0.0
         self.vy = 0.0
         self._launch(20.0)
+    
+    def _launch(self, angel_deg: float) -> None:
+        """Задает вектор скорости по углу отколения от вертикали вверх."""
+        rad = math.radians(angel_deg)
+        self.vx = self.speed * math.sin(rad)
+        self.vy = -self.speed * math.cos(rad)
+    
+    @property
+    def rect(self) -> pygame.Rect:
+        """Ограничивающий прямоугольник мяча для проверки столкновений."""
+        r = self.radius
+        return pygame.Rect(int(self.x - r), int(self.y - r), r * 2, r * 2)
+        

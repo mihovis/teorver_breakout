@@ -58,3 +58,22 @@ class Paddle:
         pygame.draw.rect(surface, settings.GOLD_COLOR, self.rect, width=2, border_radius=5)
         label = font.render(settings.PADDLE_LABEL, True, settings.GOLD_COLOR)
         surface.blit(label, label.get_rect(center=self.rect.center))
+            
+    def set_width_factor(self, factor: float) -> None:
+        """Временно изменяет ширину зачетки с сохранением ее центра.
+
+        Args:
+            factor: Множитель относительно базовой ширины платформы.
+        """
+        new_w = int(round(self.base_width * factor))
+        new_w = max(settings.PADDLE_MIN_WIDTH, min(new_w, settings.PADDLE_MAX_WIDTH))
+        cx = self.rect.centerx
+        self.rect.width = new_w
+        self.x = max(0.0, min(float(cx - new_w // 2), float(self.screen_width - new_w)))
+        self.rect.x = int(round(self.x))
+
+    def reset(self) -> None:
+        """Возвращает зачетку в центр экрана и сбрасывает ширину к базовой."""
+        self.set_width_factor(1.0)
+        self.x = float((self.screen_width - self.rect.width) // 2)
+        self.rect.x = int(self.x)
