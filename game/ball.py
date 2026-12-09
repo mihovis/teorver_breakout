@@ -62,4 +62,31 @@ class Ball:
         """Ограничивающий прямоугольник мяча для проверки столкновений."""
         r = self.radius
         return pygame.Rect(int(self.x - r), int(self.y - r), r * 2, r * 2)
+    
+    def reset(self, paddle_rect: pygame.Rect) -> None:
+        """
+        Ставит мяч над центром зачетки и сбрасывает скорость к базовой.
+
+        Args:
+            paddle_rect: Прямоугольник платформы игрока.
+        """
+        self.speed = self.base_speed
+        self.x = float(paddle_rect.centerx)
+        self.y = float(paddle_rect.top - self.radius - 2)
+        self._launch(20.0)
         
+    def set_speed_factor(self, factor: float) -> None:
+        """
+        Временно изменяет скорость мяча с сохранением направления движения.
+
+        Args:
+            factor: Множитель относительно базовой скорости.
+        """
+        new_speed = max(settings.BALL_MIN_SPEED, min(self.base_speed * factor), settings.BALL_MAX_SPEED)
+        mag = math.hypot(self.vx, self.vy)
+        if mag > 0:
+            self.vx *= new_speed / mag
+            self.vy *= new_speed / mag
+        else:
+            self.vy = -new_speed
+        self.speed = new_speed

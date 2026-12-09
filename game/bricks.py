@@ -12,6 +12,11 @@ class Brick:
     Блок с темой по теории вероятностей и математической стастике.
     
     Attributes:
+        rect: Позиция и размеры кирпича.
+        text: Отображаемая тема или сообщение после повреждения брони.
+        hits: Оставшееся количество ударов до разрушения.
+        max_hits: Исходная прочность блока (1 — обычный, 2 — бронированный).
+        destroyed: Флаг разрушения блока.
     """
     
     rect: pygame.Rect
@@ -47,6 +52,18 @@ class Brick:
             font: Целевая поверхность для отрисовки.
             small_font: Уменьшенный шрифт для длинной надписи поврежденного блока.
         """
-        pass
-    
+        if self.destroyed:
+            return
+        if self.max_hits >= 2:
+            color = settings.ARMORED_DAMAGED_COLOR if self.hits == 1 else settings.ARMORED_COLOR
+        else:
+            color = settings.BASIC_COLOR
+            
+        pygame.draw.rect(surface, color, self.rect, border_radius=5)
+        pygame.draw.rect(surface, settings.TEXT_COLOR, self.rect, width=2, border_radius=5)
+        
+        active_font = small_font if len(self.text) > 14 else font
+        label = active_font.render(self.text, True, settings.TEXT_COLOR)
+        surface.blit(label, label.get_rect(center=self.rect.center))
+
 LEVELS = ()
