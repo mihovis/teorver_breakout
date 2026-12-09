@@ -2,6 +2,7 @@
 
 import pygame
 from game import settings
+from game.ball import Ball
 from game.bricks import Brick
 from game.mechanics import PowerUp
 from game.paddle import Paddle
@@ -11,14 +12,17 @@ class GameEngine:
     """ Управляет игровым циклом, состояниями, физикой и отрисовкой картинки.
     
     Attributes:
-    headless: Режим без создания окна (используется для автотестов).
-    
-    
+        headless: Режим без создания окна (используется для автотестов).
+        state: Текущее состояние игры (например, "menu", "playing", "level_clear", "victory", "game_over").
+        score: Текущий счет игрока.
+        lives: Количество жизней игрока.
+        level: Текущий номер билета
     """
+
     def __init__ (self, headless: bool = False) -> None:
         """ Инициализирует pygame, экран, часы и шрифты
         
-        Аргументы:
+        Args:
             headless: Если ``True``, рендеринг идет в буферную поверхность без окна
         
         """
@@ -40,6 +44,7 @@ class GameEngine:
         self.title_font = pygame.font.SysFont("arial,dejavusans", 34, bold=True)
 
         self.paddle = Paddle()
+        self.ball = Ball()
         self.bricks: list[Brick] = []
         self.powerups: list[PowerUp] = []
 
@@ -49,8 +54,17 @@ class GameEngine:
         self.level = 1
         records = load_results()
         self.best_score = int(records[0]["score"]) if records else 0
+        self.saved = False
 
-#ждем методы мяча и тд
+    def reset_entities(self) -> None:
+        """Возвращает платформу в центр и ставит мяч над нейй"""
+        self.paddle.reset()
+        self.ball.reset(self.paddle.rect)
+
+# Ожидаю доработки соседних модулей для _load_level, step и render:
+# - ball.py: update, отскоки, draw
+# - bricks.py: раскладки в LEVELS и генерация кирпичей уровня
+# - mechanics.py: методы EffectsManager (эффекты и реплики)
 
     def run(self) -> None:
         """запускает базовый цикл окна до закрытия"""
