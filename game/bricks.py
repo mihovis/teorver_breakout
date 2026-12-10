@@ -66,4 +66,30 @@ class Brick:
         label = active_font.render(self.text, True, settings.TEXT_COLOR)
         surface.blit(label, label.get_rect(center=self.rect.center))
 
-LEVELS = ()
+LEVELS = (
+    ("212121", "111111", "121121", "111111")
+)
+
+def create_level_bricks(level: int) -> list[Brick]:
+    """
+    Создаёт сетку кирпичей для указанного уровня.
+
+    Args:
+        level: Номер уровня (начиная с 1).
+
+    Returns:
+        list[Brick]: Список объектов, отцентрированный по ширине экрана.
+    """
+    layout = LEVELS[(level - 1) % len(LEVELS)]
+    cols = len(layout[0])
+    total_w = cols * settings.BRICK_WIDTH + (cols - 1) * settings.BRICK_GAP
+    start_x = (settings.SCREEN_WIDTH - total_w) // 2
+    
+    bricks: list[Brick] = []
+    b_idx = 0
+    a_idx = 0
+    
+    for row_i, row in enumerate(layout):
+        for col_i, cell in enumerate(row):
+            # Дописать логику создания сеток.
+            pass
