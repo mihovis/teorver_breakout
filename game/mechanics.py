@@ -74,5 +74,46 @@ class EffectsManager:
     """Управляет длительностью временных эффектов и баннером преподавателя.
 
     Attributes:
-            
+        width_timer: Оставшееся время действия модификатора ширины зачетки.
+        speed_timer: Оставшееся время действия модификатора скорости мяча.
+        phrase: Текущая отображаемая фраза преподавателя.
+        phrase_timer: Оставшееся время показа фразы преподавателя.
+    """
+    def __init__(self) -> None:
+        """Инициализирует менеджер эффектов с нулевыми таймерами."""
+        self.width_timer = 0.0
+        self.speed_timer = 0.0
+        self.phrase = ""
+        self.phrase_timer = 0.0
+    
+    def apply(self, powerup: PowerUp, paddle: Paddle, ball: Ball) -> int:
+        """Применяет эффект подобранного бонуса или антибонуса.
+    
+        Args:
+            powerup: Подобранный объект :class:`PowerUp`.
+            paddle: Платформа «Зачетка».
+            ball: Мяч «Формула Байеса».
+    
+        Returns:
+            Дополнительные очки (``50`` для «Удачного билета», иначе ``0``).
         """
+        powerup.active = False
+        if powerup.kind == "cheat_sheet":
+            paddle.set_width_factor(1.45)
+            self.width_timer = settings.POWERUP_DURATION
+            return 0
+        if powerup.kind == "lucky_ticket":
+            ball.set_speed_factor(0.78)
+            self.speed_timer = settings.POWERUP_DURATION
+            return 50
+        if powerup.kind == "extra_question":
+            paddle.set_width_factor(0.7)
+            ball.set_speed_factor(1.25)
+            self.width_timer = settings.POWERUP_DURATION
+            self.speed_timer = settings.POWERUP_DURATION
+            return 0
+        return 0
+    
+    def trigger_phrase(self, rng: random.Random | None = None) -> str:
+            """Выбирает случайную ироничную фразу преподавателя на 3 секунды.
+            """

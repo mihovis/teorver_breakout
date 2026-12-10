@@ -77,3 +77,14 @@ class Paddle:
         self.set_width_factor(1.0)
         self.x = float((self.screen_width - self.rect.width) // 2)
         self.rect.x = int(self.x)
+
+    def move(self, direction: float, dt: float) -> None:
+            """Двигает зачетку влево или вправо в пределах экрана.
+    
+            Args:
+                direction: Направление движения (отрицательное — влево, положительное — вправо).
+                dt: Прошедшее время кадра в секундах.
+            """
+            self.x += direction * settings.PADDLE_SPEED * dt
+            self.x = max(0.0, min(self.x, float(self.screen_width - self.rect.width)))
+            self.rect.x = int(round(self.x))
