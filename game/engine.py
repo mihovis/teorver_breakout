@@ -2,6 +2,7 @@
 
 import pygame
 from game import settings
+from game.ball import Ball
 from game.bricks import Brick
 from game.mechanics import PowerUp
 from game.paddle import Paddle
@@ -11,14 +12,17 @@ class GameEngine:
     """ Управляет игровым циклом, состояниями, физикой и отрисовкой картинки.
     
     Attributes:
-    headless: Режим без создания окна (используется для автотестов).
-    
-    
+        headless: Режим без создания окна (используется для автотестов).
+        state: Текущее состояние игры (например, "menu", "playing", "level_clear", "victory", "game_over").
+        score: Текущий счет игрока.
+        lives: Количество жизней игрока.
+        level: Текущий номер билета
     """
+
     def __init__ (self, headless: bool = False) -> None:
         """ Инициализирует pygame, экран, часы и шрифты
         
-        Аргументы:
+        Args:
             headless: Если ``True``, рендеринг идет в буферную поверхность без окна
         
         """
@@ -40,6 +44,7 @@ class GameEngine:
         self.title_font = pygame.font.SysFont("arial,dejavusans", 34, bold=True)
 
         self.paddle = Paddle()
+        self.ball = Ball()
         self.bricks: list[Brick] = []
         self.powerups: list[PowerUp] = []
 
@@ -49,17 +54,90 @@ class GameEngine:
         self.level = 1
         records = load_results()
         self.best_score = int(records[0]["score"]) if records else 0
+        self.saved = False
 
-#ждем методы мяча и тд
+    def reset_entities(self) -> None:
+        """Возвращает платформу в центр и ставит мяч над нейй"""
+        self.paddle.reset()
+        self.ball.reset(self.paddle.rect)
+
+    def handle_events(self) -> None:
+        """Обрабатывает события закрытия окна и нажатия клавиш."""
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                self.running = False
+            elif event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_ESCAPE:
+                    self.running = False
+                elif event.key in (pygame.K_SPACE, pygame.K_RETURN):
+                    if self.state == "menu":
+                        self.state = "playing"
+                    elif self.state == "level_clear":
+                        self.level += 1
+                        self.state = "playing"
+                    elif self.state in ("victory", "game_over"):
+                        self.state = "menu"
+
+    def render(self) -> None:
+        """Отрисовывает фон. HUD, все текущие сущности и оверлей состояния"""
+        self.screen.fill(settings.BG_COLOR)
+
+        pygame.draw.rect(
+            self.screen,
+            settings.HUD_COLOR,
+            (0, 0, settings.SCREEN_WIDTH, settings.HUD_HEIGHT)
+        )
+        hud_text = (
+            f"Билет: {self.level}   |   Попытки: {self.lives}   |   "
+            f"Счет: {self.score}   |   Рекорд: {self.best_score}"
+        )
+        
+        hud_surf = self.font.render(hud_text, True, settings.TEXT_COLOR)
+        self.screen.blit(hud_surf, (20, 14))
+
+        for brick in self.bricks:
+            brick.draw(self.screen, self.font, self.small_font)
+        for powerup in self.powerups:
+            powerup.draw(self.screen, self.small_font)
+
+        self.paddle.draw(self.screen, self.font)
+        self.ball.draw(self.screen, self.small_font)
+
+        if self.state != "playing":
+            self._draw_overlay()
+
+        if not self.headless:
+            pygame.display.flip()
+
+    def _draw_overlay(self) -> None:
+        """Отрисовывает затемненный экран меню, перехода между уровнями или финала."""
+        overlay = pygame.Surface((settings.SCREEN_WIDTH, settings.SCREEN_HEIGHT), pygame.SRCALPHA)
+        overlay.fill((10, 14, 24, 180))
+        self.screen.blit(overlay, (0, 0))
+
+        titles = {
+            "menu": ("TERVER BREAKOUT", "Нажмите SPACE для старта (<- / -> или A / D)"),
+            "level_clear": (f"Билет {self.level} СДАН!", "Нажмите SPACE для следующего билета"),
+            "victory": ("ПОЗДРАВЛЯЕМ! ЗАЧЕТ ПОЛУЧЕН!", f"Счет: {self.score}. SPACE — заново, ESC — выход"),
+            "game_over": ("ПЕРЕСДАЧА!", f"Счет: {self.score}. SPACE — заново, ESC — выход"),
+        }
+        title, subtitle = titles[self.state]
+        cx, cy = settings.SCREEN_WIDTH // 2, settings.SCREEN_HEIGHT // 2
+        t_surf = self.title_font.render(title, True, settings.TEXT_COLOR)
+        s_surf = self.font.render(subtitle, True, settings.TEXT_COLOR)
+        self.screen.blit(t_surf, t_surf.get_rect(center=(cx, cy - 25)))
+        self.screen.blit(s_surf, s_surf.get_rect(center=(cx, cy + 25)))
+
+    # Ожидаю доработки соседних модулей для _load_level и step:
+    # - ball.py: отскоки (bounce_off_paddle, bounce_off_rect)
+    # - bricks.py: раскладки в LEVELS и генерация кирпичей уровня
+    # - mechanics.py: методы EffectsManager (эффекты и реплики)
+
 
     def run(self) -> None:
         """запускает базовый цикл окна до закрытия"""
         while self.running:
             self.clock.tick(settings.FPS)
-            for event in pygame.event.get():
-                if event.type == pygame.QUIT:
-                    self.running = False
-            self.screen.fill(settings.BG_COLOR)
-            if not self.headless:
-                pygame.display.flip()
+            self.handle_events()
+            self.render()
         pygame.quit()

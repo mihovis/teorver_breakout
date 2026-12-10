@@ -12,6 +12,11 @@ class Brick:
     Блок с темой по теории вероятностей и математической стастике.
     
     Attributes:
+        rect: Позиция и размеры кирпича.
+        text: Отображаемая тема или сообщение после повреждения брони.
+        hits: Оставшееся количество ударов до разрушения.
+        max_hits: Исходная прочность блока (1 — обычный, 2 — бронированный).
+        destroyed: Флаг разрушения блока.
     """
     
     rect: pygame.Rect
@@ -47,6 +52,44 @@ class Brick:
             font: Целевая поверхность для отрисовки.
             small_font: Уменьшенный шрифт для длинной надписи поврежденного блока.
         """
-        pass
+        if self.destroyed:
+            return
+        if self.max_hits >= 2:
+            color = settings.ARMORED_DAMAGED_COLOR if self.hits == 1 else settings.ARMORED_COLOR
+        else:
+            color = settings.BASIC_COLOR
+            
+        pygame.draw.rect(surface, color, self.rect, border_radius=5)
+        pygame.draw.rect(surface, settings.TEXT_COLOR, self.rect, width=2, border_radius=5)
+        
+        active_font = small_font if len(self.text) > 14 else font
+        label = active_font.render(self.text, True, settings.TEXT_COLOR)
+        surface.blit(label, label.get_rect(center=self.rect.center))
+
+LEVELS = (
+    ("212121", "111111", "121121", "111111")
+)
+
+def create_level_bricks(level: int) -> list[Brick]:
+    """
+    Создаёт сетку кирпичей для указанного уровня.
+
+    Args:
+        level: Номер уровня (начиная с 1).
+
+    Returns:
+        list[Brick]: Список объектов, отцентрированный по ширине экрана.
+    """
+    layout = LEVELS[(level - 1) % len(LEVELS)]
+    cols = len(layout[0])
+    total_w = cols * settings.BRICK_WIDTH + (cols - 1) * settings.BRICK_GAP
+    start_x = (settings.SCREEN_WIDTH - total_w) // 2
     
-LEVELS = ()
+    bricks: list[Brick] = []
+    b_idx = 0
+    a_idx = 0
+    
+    for row_i, row in enumerate(layout):
+        for col_i, cell in enumerate(row):
+            # Дописать логику создания сеток.
+            pass

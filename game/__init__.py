@@ -7,4 +7,5 @@ __all__ = [
     "paddle",
     "engine",
     "ball",
+    "bricks"
 ]
