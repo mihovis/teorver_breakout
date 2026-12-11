@@ -115,5 +115,45 @@ class EffectsManager:
         return 0
     
     def trigger_phrase(self, rng: random.Random | None = None) -> str:
-            """Выбирает случайную ироничную фразу преподавателя на 3 секунды.
-            """
+        """Выбирает случайную ироничную фразу преподавателя на 3 секунды.
+        Args:
+            rng: Опциональный генератор случайных чисел.
+        
+            Returns:
+                Выбранный текст реплики преподавателя.
+        """
+        gen = rng or random
+        self.phrase = gen.choice(settings.PROFESSOR_PHRASES)
+        self.phrase_timer = settings.PHRASE_DURATION
+        return self.phrase
+        
+    def clear(self, paddle: Paddle, ball: Ball) -> None:
+        """Сбрасывает активные эффекты и возвращает базовые параметры объектов."""
+        self.width_timer = 0.0
+        self.speed_timer = 0.0
+        paddle.set_width_factor(1.0)
+        ball.set_speed_factor(1.0)
+        
+    def update(self, dt: float, paddle: Paddle, ball: Ball) -> None:
+        """Обновляет таймеры эффектов и реплики преподавателя.
+        
+        Args:
+             dt: Прошедшее время кадра в секундах.
+            paddle: Платформа для восстановления ширины после окончания эффекта.
+            ball: Мяч для восстановления скорости после окончания эффекта.
+        """
+        if self.width_timer > 0:
+            self.width_timer = max(0.0, self.width_timer - dt)
+            if self.width_timer == 0.0:
+                paddle.set_width_factor(1.0)
+        
+        if self.speed_timer > 0:
+            self.speed_timer = max(0.0, self.speed_timer - dt)
+            if self.speed_timer == 0.0:
+                ball.set_speed_factor(1.0)
+        
+        if self.phrase_timer > 0:
+            self.phrase_timer = max(0.0, self.phrase_timer - dt)
+
+
+        
