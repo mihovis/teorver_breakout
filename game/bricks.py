@@ -9,7 +9,7 @@ from game import settings
 @dataclass
 class Brick:
     """
-    Блок с темой по теории вероятностей и математической стастике.
+    Блок с темой по теории вероятностей и математической статистике.
     
     Attributes:
         rect: Позиция и размеры кирпича.
@@ -49,7 +49,7 @@ class Brick:
 
         Args:
             surface: Целевая поверхность для отрисовки.
-            font: Целевая поверхность для отрисовки.
+            font: Основной шрифт для коротких тем.
             small_font: Уменьшенный шрифт для длинной надписи поврежденного блока.
         """
         if self.destroyed:
@@ -67,7 +67,9 @@ class Brick:
         surface.blit(label, label.get_rect(center=self.rect.center))
 
 LEVELS = (
-    ("212121", "111111", "121121", "111111")
+    ("212121", "111111", "121121", "111111"),
+    ("221122", "121121", "112211", "211112"),
+    ("222222", "212212", "121121", "111111"),
 )
 
 def create_level_bricks(level: int) -> list[Brick]:
@@ -91,5 +93,15 @@ def create_level_bricks(level: int) -> list[Brick]:
     
     for row_i, row in enumerate(layout):
         for col_i, cell in enumerate(row):
-            # Дописать логику создания сеток.
-            pass
+            x = start_x + col_i * (settings.BRICK_WIDTH + settings.BRICK_GAP)
+            y = settings.BRICK_TOP + row_i * (settings.BRICK_HEIGHT + settings.BRICK_GAP)
+            rect = pygame.Rect(x, y, settings.BRICK_WIDTH, settings.BRICK_HEIGHT)
+            if cell == "2":
+                topic = settings.ARMORED_TOPICS[a_idx % len(settings.ARMORED_TOPICS)]
+                a_idx += 1
+                bricks.append(Brick(rect=rect, text=topic, hits=2, max_hits=2))
+            else:
+                topic = settings.BASIC_TOPICS[b_idx % len(settings.BASIC_TOPICS)]
+                b_idx += 1
+                bricks.append(Brick(rect=rect, text=topic, hits=1, max_hits=1))
+    return bricks

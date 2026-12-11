@@ -51,9 +51,9 @@ class Ball:
         self.vy = 0.0
         self._launch(20.0)
     
-    def _launch(self, angel_deg: float) -> None:
-        """Задает вектор скорости по углу отколения от вертикали вверх."""
-        rad = math.radians(angel_deg)
+    def _launch(self, angle_deg: float) -> None:
+        """Задает вектор скорости по углу отклонения от вертикали вверх."""
+        rad = math.radians(angle_deg)
         self.vx = self.speed * math.sin(rad)
         self.vy = -self.speed * math.cos(rad)
     
@@ -127,7 +127,13 @@ class Ball:
         Returns:
             ``True``, если столкновение произошло и мяч отскочил.
         """
-        pass
+        if self.vy <= 0 or not self.rect.colliderect(paddle_rect):
+            return False
+        offset = (self.x - paddle_rect.centerx) / max(1.0, paddle_rect.width / 2)
+        offset = max(-1.0, min(1.0, offset))
+        self._launch(offset * 60.0)
+        self.y = float(paddle_rect.top - self.radius - 1)
+        return True
     
     def bounce_off_rect(self, target: pygame.Rect) -> bool:
         """
@@ -139,7 +145,15 @@ class Ball:
         Returns:
             ``True``, если зафиксировано пересечение и скорость отражена.
         """
-        pass
+        if not self.rect.colliderect(target):
+            return False
+        dx = min(self.rect.right - target.left, target.right - self.rect.left)
+        dy = min(self.rect.bottom - target.top, target.bottom - self.rect.top)
+        if dx < dy:
+            self.vx = -self.vx
+        else:
+            self.vy = -self.vy
+        return True
     
     def draw(self, surface: pygame.Surface, font: pygame.font.Font) -> None:
         """
