@@ -1,12 +1,13 @@
 """Движок игры"""
 
 import pygame
+
 from game import settings
 from game.ball import Ball
-from game.bricks import Brick
-from game.mechanics import PowerUp
+from game.bricks import LEVELS, Brick, create_level_bricks
+from game.mechanics import EffectsManager, PowerUp, maybe_spawn_powerup
 from game.paddle import Paddle
-from game.storage import load_results
+from game.storage import load_results, save_result
 
 class GameEngine:
     """ Управляет игровым циклом, состояниями, физикой и отрисовкой картинки.
@@ -45,6 +46,7 @@ class GameEngine:
 
         self.paddle = Paddle()
         self.ball = Ball()
+        self.effects = EffectsManager()
         self.bricks: list[Brick] = []
         self.powerups: list[PowerUp] = []
 
@@ -56,10 +58,37 @@ class GameEngine:
         self.best_score = int(records[0]["score"]) if records else 0
         self.saved = False
 
-    def reset_entities(self) -> None:
-        """Возвращает платформу в центр и ставит мяч над нейй"""
+        self.start_new_game(keep_menu=True)
+
+    def start_new_game(self, keep_menu: bool = False) -> None:
+        """Сбрысывает счет, попытки и запускает игру с первого уровня.
+        
+        Args:
+            keep_menu: Если ``True``, оставляет игру в состоянии стартового меню.
+        """
+        self.score = 0
+        self.lives = settings.INITIAL_LIVES
+        self.saved = False
+        self.effects.phrase_timer = 0.0
+        self._load_level(1)
+        self.state = "menu" if keep_menu else "playing"
+
+    def _load_level(self, level: int) -> None:
+        """Загружает кирпичи уровня и сбрасывает платформу, мяч эффекты."""
+        self.level = level
+        self.bricks = create_level_bricks(level)
+        self.powerups.clear()
         self.paddle.reset()
         self.ball.reset(self.paddle.rect)
+        self.effects.clear(self.paddle, self.ball)
+
+    def _finish_game(self, won: bool) -> None:
+        """Завершает сессию (зачет или пересдача) и сохраняет результат."""
+        self.state = "victory" if won else "game_over"
+        if not self.saved:
+            save_result(self.score, self.level, won)
+            self.best_score = max(self.best_score, self.score)
+            self.saved = True
 
     def handle_events(self) -> None:
         """Обрабатывает события закрытия окна и нажатия клавиш."""
@@ -73,10 +102,10 @@ class GameEngine:
                     if self.state == "menu":
                         self.state = "playing"
                     elif self.state == "level_clear":
-                        self.level += 1
+                        self._load_level(self.level + 1)
                         self.state = "playing"
                     elif self.state in ("victory", "game_over"):
-                        self.state = "menu"
+                        self.start_new_game()
 
     def render(self) -> None:
         """Отрисовывает фон. HUD, все текущие сущности и оверлей состояния"""
@@ -102,7 +131,6 @@ class GameEngine:
 
         self.paddle.draw(self.screen, self.font)
         self.ball.draw(self.screen, self.small_font)
-
         if self.state != "playing":
             self._draw_overlay()
 
@@ -127,12 +155,6 @@ class GameEngine:
         s_surf = self.font.render(subtitle, True, settings.TEXT_COLOR)
         self.screen.blit(t_surf, t_surf.get_rect(center=(cx, cy - 25)))
         self.screen.blit(s_surf, s_surf.get_rect(center=(cx, cy + 25)))
-
-    # Ожидаю доработки соседних модулей для _load_level и step:
-    # - ball.py: отскоки (bounce_off_paddle, bounce_off_rect)
-    # - bricks.py: раскладки в LEVELS и генерация кирпичей уровня
-    # - mechanics.py: методы EffectsManager (эффекты и реплики)
-
 
     def run(self) -> None:
         """запускает базовый цикл окна до закрытия"""
