@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+
+<html lang="ru" data-content_root="../../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>game.mechanics &#8212; документация Terver Breakout: Последний коллоквиум - зачетка на асфальте 1.0.0</title>
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="../../_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="../../_static/alabaster.css?v=27fed22d" />
+    <script src="../../_static/documentation_options.js?v=e35015f7"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/translations.js?v=cd1d70c9"></script>
+    <link rel="index" title="Алфавитный указатель" href="../../genindex.html" />
+    <link rel="search" title="Поиск" href="../../search.html" />
+   
+  <link rel="stylesheet" href="../../_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <h1>Исходный код game.mechanics</h1><div class="highlight"><pre>
+<span></span><span class="sd">"""Бонусы, антибонусы, временные эффекты и реплики преподавателя."""</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">random</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pygame</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">game</span><span class="w"> </span><span class="kn">import</span> <span class="n">settings</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">game.ball</span><span class="w"> </span><span class="kn">import</span> <span class="n">Ball</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">game.paddle</span><span class="w"> </span><span class="kn">import</span> <span class="n">Paddle</span>
+
+<span class="n">POWERUP_STYLES</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"cheat_sheet"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"Шпаргалка"</span><span class="p">,</span> <span class="n">settings</span><span class="o">.</span><span class="n">BONUS_GREEN</span><span class="p">),</span>
+    <span class="s2">"lucky_ticket"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"Удачный билет"</span><span class="p">,</span> <span class="n">settings</span><span class="o">.</span><span class="n">BONUS_CYAN</span><span class="p">),</span>
+    <span class="s2">"extra_question"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"Доп. вопрос!"</span><span class="p">,</span> <span class="n">settings</span><span class="o">.</span><span class="n">PENALTY_RED</span><span class="p">),</span>
+<span class="p">}</span>
+
+<div class="viewcode-block" id="PowerUp">
+<a class="viewcode-back" href="../../modules.html#game.mechanics.PowerUp">[документация]</a>
+<span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">PowerUp</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Падающий бонус или антибонус, выпадающий из разрушенного кирпича.</span>
+<span class="sd">    </span>
+<span class="sd">    Attributes:</span>
+<span class="sd">        rect: Прямоугольник коллизии и отрисовки объекта.</span>
+<span class="sd">        kind: Идентификатор типа (``cheat_sheet``, ``lucky_ticket``, ``extra_question``).</span>
+<span class="sd">        active: Флаг активности объекта на игровом поле.</span>
+<span class="sd">    """</span>
+    <span class="n">rect</span><span class="p">:</span> <span class="n">pygame</span><span class="o">.</span><span class="n">Rect</span>
+    <span class="n">kind</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">active</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
+
+<div class="viewcode-block" id="PowerUp.update">
+<a class="viewcode-back" href="../../modules.html#game.mechanics.PowerUp.update">[документация]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">update</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">dt</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Смещает бонус вниз и деактивирует при выходе за нижнюю границу экрана.</span>
+<span class="sd">    </span>
+<span class="sd">        Args:</span>
+<span class="sd">            dt: Прошедшее время кадра в секундах.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">active</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">rect</span><span class="o">.</span><span class="n">y</span> <span class="o">+=</span> <span class="nb">int</span><span class="p">(</span><span class="n">settings</span><span class="o">.</span><span class="n">POWERUP_SPEED</span> <span class="o">*</span> <span class="n">dt</span><span class="p">)</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">rect</span><span class="o">.</span><span class="n">top</span> <span class="o">&gt;</span> <span class="n">settings</span><span class="o">.</span><span class="n">SCREEN_HEIGHT</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">active</span> <span class="o">=</span> <span class="kc">False</span></div>
+
+
+<div class="viewcode-block" id="PowerUp.draw">
+<a class="viewcode-back" href="../../modules.html#game.mechanics.PowerUp.draw">[документация]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">draw</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">surface</span><span class="p">:</span> <span class="n">pygame</span><span class="o">.</span><span class="n">Surface</span><span class="p">,</span> <span class="n">font</span><span class="p">:</span> <span class="n">pygame</span><span class="o">.</span><span class="n">font</span><span class="o">.</span><span class="n">Font</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Рисует капсулу бонуса или антибонуса с подписью.</span>
+<span class="sd">        </span>
+<span class="sd">        Args:</span>
+<span class="sd">            surface: Целевая поверхность для отрисовки.</span>
+<span class="sd">            font: Шрифт для названия бонуса.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">active</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="n">label_text</span><span class="p">,</span> <span class="n">color</span> <span class="o">=</span> <span class="n">POWERUP_STYLES</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">kind</span><span class="p">]</span>
+        <span class="n">pygame</span><span class="o">.</span><span class="n">draw</span><span class="o">.</span><span class="n">rect</span><span class="p">(</span><span class="n">surface</span><span class="p">,</span> <span class="n">color</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">rect</span><span class="p">,</span> <span class="n">border_radius</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>
+        <span class="n">pygame</span><span class="o">.</span><span class="n">draw</span><span class="o">.</span><span class="n">rect</span><span class="p">(</span><span class="n">surface</span><span class="p">,</span> <span class="n">settings</span><span class="o">.</span><span class="n">TEXT_COLOR</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">rect</span><span class="p">,</span> <span class="n">width</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">border_radius</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>
+        <span class="n">label</span> <span class="o">=</span> <span class="n">font</span><span class="o">.</span><span class="n">render</span><span class="p">(</span><span class="n">label_text</span><span class="p">,</span> <span class="kc">True</span><span class="p">,</span> <span class="n">settings</span><span class="o">.</span><span class="n">TEXT_COLOR</span><span class="p">)</span>
+        <span class="n">surface</span><span class="o">.</span><span class="n">blit</span><span class="p">(</span><span class="n">label</span><span class="p">,</span> <span class="n">label</span><span class="o">.</span><span class="n">get_rect</span><span class="p">(</span><span class="n">center</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">rect</span><span class="o">.</span><span class="n">center</span><span class="p">))</span></div>
+</div>
+
+
+<div class="viewcode-block" id="maybe_spawn_powerup">
+<a class="viewcode-back" href="../../modules.html#game.mechanics.maybe_spawn_powerup">[документация]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">maybe_spawn_powerup</span><span class="p">(</span>
+    <span class="n">brick_rect</span><span class="p">:</span> <span class="n">pygame</span><span class="o">.</span><span class="n">Rect</span><span class="p">,</span>
+    <span class="n">rng</span><span class="p">:</span> <span class="n">random</span><span class="o">.</span><span class="n">Random</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">chance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">settings</span><span class="o">.</span><span class="n">POWERUP_DROP_CHANCE</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">PowerUp</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""С заданной вероятностью (~25%) создает падающий бонус на месте блока.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        brick_rect: Прямоугольник разрушенного кирпича.</span>
+<span class="sd">        rng: Опциональный генератор случайных чисел для воспроизводимых тестов.</span>
+<span class="sd">        chance: Вероятность выпадения бонуса в диапазоне ``[0, 1]``.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        Экземпляр :class:`PowerUp` или ``None``, если бонус не выпал.</span>
+<span class="sd">    """</span>
+    <span class="n">gen</span> <span class="o">=</span> <span class="n">rng</span> <span class="ow">or</span> <span class="n">random</span>
+    <span class="k">if</span> <span class="n">gen</span><span class="o">.</span><span class="n">random</span><span class="p">()</span> <span class="o">&gt;=</span> <span class="n">chance</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="n">kind</span> <span class="o">=</span> <span class="n">gen</span><span class="o">.</span><span class="n">choice</span><span class="p">(</span><span class="nb">tuple</span><span class="p">(</span><span class="n">POWERUP_STYLES</span><span class="o">.</span><span class="n">keys</span><span class="p">()))</span>
+    <span class="n">rect</span> <span class="o">=</span> <span class="n">pygame</span><span class="o">.</span><span class="n">Rect</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">130</span><span class="p">,</span> <span class="mi">26</span><span class="p">)</span>
+    <span class="n">rect</span><span class="o">.</span><span class="n">center</span> <span class="o">=</span> <span class="n">brick_rect</span><span class="o">.</span><span class="n">center</span>
+    <span class="k">return</span> <span class="n">PowerUp</span><span class="p">(</span><span class="n">rect</span><span class="o">=</span><span class="n">rect</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="n">kind</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="EffectsManager">
+<a class="viewcode-back" href="../../modules.html#game.mechanics.EffectsManager">[документация]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">EffectsManager</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Управляет длительностью временных эффектов и баннером преподавателя.</span>
+
+<span class="sd">    Attributes:</span>
+<span class="sd">        width_timer: Оставшееся время действия модификатора ширины зачетки.</span>
+<span class="sd">        speed_timer: Оставшееся время действия модификатора скорости мяча.</span>
+<span class="sd">        phrase: Текущая отображаемая фраза преподавателя.</span>
+<span class="sd">        phrase_timer: Оставшееся время показа фразы преподавателя.</span>
+<span class="sd">    """</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Инициализирует менеджер эффектов с нулевыми таймерами."""</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">width_timer</span> <span class="o">=</span> <span class="mf">0.0</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">speed_timer</span> <span class="o">=</span> <span class="mf">0.0</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">phrase</span> <span class="o">=</span> <span class="s2">""</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">phrase_timer</span> <span class="o">=</span> <span class="mf">0.0</span>
+    
+<div class="viewcode-block" id="EffectsManager.apply">
+<a class="viewcode-back" href="../../modules.html#game.mechanics.EffectsManager.apply">[документация]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">apply</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">powerup</span><span class="p">:</span> <span class="n">PowerUp</span><span class="p">,</span> <span class="n">paddle</span><span class="p">:</span> <span class="n">Paddle</span><span class="p">,</span> <span class="n">ball</span><span class="p">:</span> <span class="n">Ball</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Применяет эффект подобранного бонуса или антибонуса.</span>
+<span class="sd">    </span>
+<span class="sd">        Args:</span>
+<span class="sd">            powerup: Подобранный объект :class:`PowerUp`.</span>
+<span class="sd">            paddle: Платформа «Зачетка».</span>
+<span class="sd">            ball: Мяч «Формула Байеса».</span>
+<span class="sd">    </span>
+<span class="sd">        Returns:</span>
+<span class="sd">            Дополнительные очки (``50`` для «Удачного билета», иначе ``0``).</span>
+<span class="sd">        """</span>
+        <span class="n">powerup</span><span class="o">.</span><span class="n">active</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="k">if</span> <span class="n">powerup</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="s2">"cheat_sheet"</span><span class="p">:</span>
+            <span class="n">paddle</span><span class="o">.</span><span class="n">set_width_factor</span><span class="p">(</span><span class="mf">1.45</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">width_timer</span> <span class="o">=</span> <span class="n">settings</span><span class="o">.</span><span class="n">POWERUP_DURATION</span>
+            <span class="k">return</span> <span class="mi">0</span>
+        <span class="k">if</span> <span class="n">powerup</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="s2">"lucky_ticket"</span><span class="p">:</span>
+            <span class="n">ball</span><span class="o">.</span><span class="n">set_speed_factor</span><span class="p">(</span><span class="mf">0.78</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">speed_timer</span> <span class="o">=</span> <span class="n">settings</span><span class="o">.</span><span class="n">POWERUP_DURATION</span>
+            <span class="k">return</span> <span class="mi">50</span>
+        <span class="k">if</span> <span class="n">powerup</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="s2">"extra_question"</span><span class="p">:</span>
+            <span class="n">paddle</span><span class="o">.</span><span class="n">set_width_factor</span><span class="p">(</span><span class="mf">0.7</span><span class="p">)</span>
+            <span class="n">ball</span><span class="o">.</span><span class="n">set_speed_factor</span><span class="p">(</span><span class="mf">1.25</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">width_timer</span> <span class="o">=</span> <span class="n">settings</span><span class="o">.</span><span class="n">POWERUP_DURATION</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">speed_timer</span> <span class="o">=</span> <span class="n">settings</span><span class="o">.</span><span class="n">POWERUP_DURATION</span>
+            <span class="k">return</span> <span class="mi">0</span>
+        <span class="k">return</span> <span class="mi">0</span></div>
+
+    
+<div class="viewcode-block" id="EffectsManager.trigger_phrase">
+<a class="viewcode-back" href="../../modules.html#game.mechanics.EffectsManager.trigger_phrase">[документация]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">trigger_phrase</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">rng</span><span class="p">:</span> <span class="n">random</span><span class="o">.</span><span class="n">Random</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Выбирает случайную ироничную фразу преподавателя на 3 секунды.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            rng: Опциональный генератор случайных чисел.</span>
+<span class="sd">        </span>
+<span class="sd">            Returns:</span>
+<span class="sd">                Выбранный текст реплики преподавателя.</span>
+<span class="sd">        """</span>
+        <span class="n">gen</span> <span class="o">=</span> <span class="n">rng</span> <span class="ow">or</span> <span class="n">random</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">phrase</span> <span class="o">=</span> <span class="n">gen</span><span class="o">.</span><span class="n">choice</span><span class="p">(</span><span class="n">settings</span><span class="o">.</span><span class="n">PROFESSOR_PHRASES</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">phrase_timer</span> <span class="o">=</span> <span class="n">settings</span><span class="o">.</span><span class="n">PHRASE_DURATION</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">phrase</span></div>
+
+        
+<div class="viewcode-block" id="EffectsManager.clear">
+<a class="viewcode-back" href="../../modules.html#game.mechanics.EffectsManager.clear">[документация]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">clear</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">paddle</span><span class="p">:</span> <span class="n">Paddle</span><span class="p">,</span> <span class="n">ball</span><span class="p">:</span> <span class="n">Ball</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Сбрасывает активные эффекты и возвращает базовые параметры объектов."""</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">width_timer</span> <span class="o">=</span> <span class="mf">0.0</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">speed_timer</span> <span class="o">=</span> <span class="mf">0.0</span>
+        <span class="n">paddle</span><span class="o">.</span><span class="n">set_width_factor</span><span class="p">(</span><span class="mf">1.0</span><span class="p">)</span>
+        <span class="n">ball</span><span class="o">.</span><span class="n">set_speed_factor</span><span class="p">(</span><span class="mf">1.0</span><span class="p">)</span></div>
+
+        
+<div class="viewcode-block" id="EffectsManager.update">
+<a class="viewcode-back" href="../../modules.html#game.mechanics.EffectsManager.update">[документация]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">update</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">dt</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">paddle</span><span class="p">:</span> <span class="n">Paddle</span><span class="p">,</span> <span class="n">ball</span><span class="p">:</span> <span class="n">Ball</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Обновляет таймеры эффектов и реплики преподавателя.</span>
+<span class="sd">        </span>
+<span class="sd">        Args:</span>
+<span class="sd">             dt: Прошедшее время кадра в секундах.</span>
+<span class="sd">            paddle: Платформа для восстановления ширины после окончания эффекта.</span>
+<span class="sd">            ball: Мяч для восстановления скорости после окончания эффекта.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">width_timer</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">width_timer</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">width_timer</span> <span class="o">-</span> <span class="n">dt</span><span class="p">)</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">width_timer</span> <span class="o">==</span> <span class="mf">0.0</span><span class="p">:</span>
+                <span class="n">paddle</span><span class="o">.</span><span class="n">set_width_factor</span><span class="p">(</span><span class="mf">1.0</span><span class="p">)</span>
+        
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">speed_timer</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">speed_timer</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">speed_timer</span> <span class="o">-</span> <span class="n">dt</span><span class="p">)</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">speed_timer</span> <span class="o">==</span> <span class="mf">0.0</span><span class="p">:</span>
+                <span class="n">ball</span><span class="o">.</span><span class="n">set_speed_factor</span><span class="p">(</span><span class="mf">1.0</span><span class="p">)</span>
+        
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">phrase_timer</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">phrase_timer</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">phrase_timer</span> <span class="o">-</span> <span class="n">dt</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="EffectsManager.draw_phrase">
+<a class="viewcode-back" href="../../modules.html#game.mechanics.EffectsManager.draw_phrase">[документация]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">draw_phrase</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">surface</span><span class="p">:</span> <span class="n">pygame</span><span class="o">.</span><span class="n">Surface</span><span class="p">,</span> <span class="n">font</span><span class="p">:</span> <span class="n">pygame</span><span class="o">.</span><span class="n">font</span><span class="o">.</span><span class="n">Font</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Рисует баннер с фразой преподавателя в верхней части экрана."""</span>
+        
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">phrase_timer</span> <span class="o">&lt;=</span> <span class="mi">0</span> <span class="ow">or</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">phrase</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="n">rect</span> <span class="o">=</span> <span class="n">pygame</span><span class="o">.</span><span class="n">Rect</span><span class="p">(</span><span class="mi">60</span><span class="p">,</span> <span class="n">settings</span><span class="o">.</span><span class="n">HUD_HEIGHT</span> <span class="o">+</span> <span class="mi">6</span><span class="p">,</span> <span class="n">settings</span><span class="o">.</span><span class="n">SCREEN_WIDTH</span> <span class="o">-</span> <span class="mi">120</span><span class="p">,</span> <span class="mi">34</span><span class="p">)</span>
+        <span class="n">pygame</span><span class="o">.</span><span class="n">draw</span><span class="o">.</span><span class="n">rect</span><span class="p">(</span><span class="n">surface</span><span class="p">,</span> <span class="p">(</span><span class="mi">50</span><span class="p">,</span> <span class="mi">24</span><span class="p">,</span> <span class="mi">34</span><span class="p">),</span> <span class="n">rect</span><span class="p">,</span> <span class="n">border_radius</span><span class="o">=</span><span class="mi">6</span><span class="p">)</span>
+        <span class="n">pygame</span><span class="o">.</span><span class="n">draw</span><span class="o">.</span><span class="n">rect</span><span class="p">(</span><span class="n">surface</span><span class="p">,</span> <span class="n">settings</span><span class="o">.</span><span class="n">PENALTY_RED</span><span class="p">,</span> <span class="n">rect</span><span class="p">,</span> <span class="n">width</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">border_radius</span><span class="o">=</span><span class="mi">6</span><span class="p">)</span>
+        <span class="n">label</span> <span class="o">=</span> <span class="n">font</span><span class="o">.</span><span class="n">render</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Преподаватель: «</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">phrase</span><span class="si">}</span><span class="s2">»"</span><span class="p">,</span> <span class="kc">True</span><span class="p">,</span> <span class="n">settings</span><span class="o">.</span><span class="n">TEXT_COLOR</span><span class="p">)</span>
+        <span class="n">surface</span><span class="o">.</span><span class="n">blit</span><span class="p">(</span><span class="n">label</span><span class="p">,</span> <span class="n">label</span><span class="o">.</span><span class="n">get_rect</span><span class="p">(</span><span class="n">center</span><span class="o">=</span><span class="n">rect</span><span class="o">.</span><span class="n">center</span><span class="p">))</span></div>
+</div>
+
+</pre></div>
+
+          </div>
+          
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="../../index.html">Terver Breakout: Последний коллоквиум - зачетка на асфальте</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="../../search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Искать" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Навигация</h3>
+<p class="caption" role="heading"><span class="caption-text">Содержание:</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../modules.html">Модули игры</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="../../index.html">Documentation overview</a><ul>
+  <li><a href="../index.html">Код модуля</a><ul>
+  </ul></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2026, Colocvium Team.
+      
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.2.0</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+      
+    </div>
+
+    
+
+    
+  </body>
+</html>
