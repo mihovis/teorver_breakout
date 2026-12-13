@@ -14,7 +14,7 @@ class GameEngine:
     
     Attributes:
         headless: Режим без создания окна (используется для автотестов).
-        state: Текущее состояние игры (например, "menu", "playing", "level_clear", "victory", "game_over").
+        state: Текущее состояние игры ("menu", "playing", "level_clear", "victory", "game_over").
         score: Текущий счет игрока.
         lives: Количество жизней игрока.
         level: Текущий номер билета
@@ -55,7 +55,7 @@ class GameEngine:
         self.lives = settings.INITIAL_LIVES
         self.level = 1
         records = load_results()
-        self.best_score = int(records[0]["score"]) if records else 0
+        self.best_score = int(records[0].get("score", 0)) if records else 0
         self.saved = False
 
         self.start_new_game(keep_menu=True)
@@ -106,6 +106,55 @@ class GameEngine:
                         self.state = "playing"
                     elif self.state in ("victory", "game_over"):
                         self.start_new_game()
+    def step(self, dt: float) -> None:
+        """Выполняет один шаг обновления игровой логики и физики
+
+        Args:
+            dt: Прошедшее время кадра в секундах
+        """
+        self.effects.update(dt, self.paddle, self.ball)
+        if self.state != "playing":
+            return
+        
+        keys = pygame.key.get_pressed()
+        direction = (keys[pygame.K_RIGHT] or keys[pygame.K_d]) - (
+            keys[pygame.K_LEFT] or keys[pygame.K_a]
+        )
+        if direction:
+            self.paddle.move(float(direction), dt)
+
+        if self.ball.update(dt):
+            self.lives -= 1
+            self.effects.trigger_phrase()
+            if self.lives <= 0:
+                self._finish_game(won=False)
+                return
+            self.effects.clear(self.paddle, self.ball)
+            self.paddle.reset()
+            self.ball.reset(self.paddle.rect)
+            return
+        self.ball.bounce_off_paddle(self.paddle.rect)
+
+        for brick in self.bricks:
+            if not brick.destroyed and self.ball.bounce_off_rect(brick.rect):
+                self.score += brick.hit()
+                if brick.destroyed:
+                    bonus = maybe_spawn_powerup(brick.rect)
+                    if bonus:
+                        self.powerups.append(bonus)
+                break
+
+        for powerup in self.powerups:
+            powerup.update(dt)
+            if powerup.active and powerup.rect.colliderect(self.paddle.rect):
+                self.score += self.effects.apply(powerup, self.paddle, self.ball)
+        self.powerups = [p for p in self.powerups if p.active]
+
+        if all(b.destroyed for b in self.bricks):
+            if self.level >= len(LEVELS):
+                self._finish_game(won=True)
+            else:
+                self.state = "level_clear"
 
     def render(self) -> None:
         """Отрисовывает фон. HUD, все текущие сущности и оверлей состояния"""
@@ -117,7 +166,7 @@ class GameEngine:
             (0, 0, settings.SCREEN_WIDTH, settings.HUD_HEIGHT)
         )
         hud_text = (
-            f"Билет: {self.level}   |   Попытки: {self.lives}   |   "
+            f"Билет: {self.level}/{len(LEVELS)}   |   Попытки: {self.lives}   |   "
             f"Счет: {self.score}   |   Рекорд: {self.best_score}"
         )
         
@@ -131,6 +180,8 @@ class GameEngine:
 
         self.paddle.draw(self.screen, self.font)
         self.ball.draw(self.screen, self.small_font)
+        #жду, когда в механикс добавят метод для отрисовки реплик
+
         if self.state != "playing":
             self._draw_overlay()
 
@@ -159,7 +210,8 @@ class GameEngine:
     def run(self) -> None:
         """запускает базовый цикл окна до закрытия"""
         while self.running:
-            self.clock.tick(settings.FPS)
+            dt = min(self.clock.tick(settings.FPS) / 1000.0, 0.05)
             self.handle_events()
+            self.step(dt)
             self.render()
         pygame.quit()
