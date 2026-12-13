@@ -28,17 +28,23 @@ class PowerUp:
     active: bool = True
 
     def update(self, dt: float) -> None:
-            """Смещает бонус вниз и деактивирует при выходе за нижнюю границу экрана.
+        """Смещает бонус вниз и деактивирует при выходе за нижнюю границу экрана.
     
-            Attributes:
-                dt: Прошедшее время кадра в секундах.
-            """
-            if self.active:
-                self.rect.y += int(settings.POWERUP_SPEED * dt)
-                if self.rect.top > settings.SCREEN_HEIGHT:
-                    self.active = False
+        Args:
+            dt: Прошедшее время кадра в секундах.
+        """
+        if self.active:
+            self.rect.y += int(settings.POWERUP_SPEED * dt)
+            if self.rect.top > settings.SCREEN_HEIGHT:
+                self.active = False
 
     def draw(self, surface: pygame.Surface, font: pygame.font.Font) -> None:
+        """Рисует капсулу бонуса или антибонуса с подписью.
+        
+        Args:
+            surface: Целевая поверхность для отрисовки.
+            font: Шрифт для названия бонуса.
+        """
         if not self.active:
             return
         label_text, color = POWERUP_STYLES[self.kind]
@@ -116,6 +122,7 @@ class EffectsManager:
     
     def trigger_phrase(self, rng: random.Random | None = None) -> str:
         """Выбирает случайную ироничную фразу преподавателя на 3 секунды.
+
         Args:
             rng: Опциональный генератор случайных чисел.
         
@@ -155,5 +162,13 @@ class EffectsManager:
         if self.phrase_timer > 0:
             self.phrase_timer = max(0.0, self.phrase_timer - dt)
 
-
+    def draw_phrase(self, surface: pygame.Surface, font: pygame.font.Font) -> None:
+        """Рисует баннер с фразой преподавателя в верхней части экрана."""
         
+        if self.phrase_timer <= 0 or not self.phrase:
+            return
+        rect = pygame.Rect(60, settings.HUD_HEIGHT + 6, settings.SCREEN_WIDTH - 120, 34)
+        pygame.draw.rect(surface, (50, 24, 34), rect, border_radius=6)
+        pygame.draw.rect(surface, settings.PENALTY_RED, rect, width=2, border_radius=6)
+        label = font.render(f"Преподаватель: «{self.phrase}»", True, settings.TEXT_COLOR)
+        surface.blit(label, label.get_rect(center=rect.center))
