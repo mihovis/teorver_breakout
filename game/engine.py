@@ -180,7 +180,7 @@ class GameEngine:
 
         self.paddle.draw(self.screen, self.font)
         self.ball.draw(self.screen, self.small_font)
-        #жду, когда в механикс добавят метод для отрисовки реплик
+        self.effects.draw_phrase(self.screen, self.font)
 
         if self.state != "playing":
             self._draw_overlay()
