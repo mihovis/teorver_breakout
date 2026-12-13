@@ -1,17 +1,11 @@
-.. Terver Breakout: Последний коллоквиум - зачетка на асфальте documentation master file, created by
-   sphinx-quickstart on Sun Dec 13 14:05:26 2026.
-   You can adapt this file completely to your liking, but it should at least
-   contain the root `toctree` directive.
-
 Terver Breakout: Последний коллоквиум - зачетка на асфальте documentation
 =========================================================================
 
-Add your content using ``reStructuredText`` syntax. See the
-`reStructuredText <https://www.sphinx-doc.org/en/master/usage/restructuredtext/index.html>`_
-documentation for details.
-
+Документация 2D-арканоида по мотивам сдачи коллоквиума по теории вероятностей и математической статистике.
 
 .. toctree::
    :maxdepth: 2
-   :caption: Contents:
+   :caption: Содержание:
+
+   modules
 
