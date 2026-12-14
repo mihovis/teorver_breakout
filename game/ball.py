@@ -82,7 +82,7 @@ class Ball:
         Args:
             factor: Множитель относительно базовой скорости.
         """
-        new_speed = max(settings.BALL_MIN_SPEED, min(self.base_speed * factor), settings.BALL_MAX_SPEED)
+        new_speed = max(settings.BALL_MIN_SPEED, min(self.base_speed * factor, settings.BALL_MAX_SPEED))
         mag = math.hypot(self.vx, self.vy)
         if mag > 0:
             self.vx *= new_speed / mag
