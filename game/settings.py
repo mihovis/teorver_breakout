@@ -34,7 +34,8 @@ BASIC_TOPICS = ("P(A)", "Дисперсия", "М.О.", "События", "Бе�
 ARMORED_TOPICS = ("Муавр-Лаплас", "ЦПТ", "Байес", "Чебышев")
 ARMORED_DAMAGED_TEXT = "А теперь без конспекта!"
 
-POWERUP_DROP_CHANCE = 0.25
+POWERUP_DROP_CHANCE_NORMAL = 0.25
+POWERUP_DROP_CHANCE_HARD = 0.10
 POWERUP_SPEED = 170.0
 POWERUP_DURATION = 8.0
 PHRASE_DURATION = 3.0

@@ -56,7 +56,7 @@ class PowerUp:
 def maybe_spawn_powerup(
     brick_rect: pygame.Rect,
     rng: random.Random | None = None,
-    chance: float = settings.POWERUP_DROP_CHANCE,
+    chance: float = settings.POWERUP_DROP_CHANCE_NORMAL,
 ) -> PowerUp | None:
     """С заданной вероятностью (~25%) создает падающий бонус на месте блока.
 

@@ -4,7 +4,7 @@ import pygame
 
 from game import settings
 from game.ball import Ball
-from game.bricks import LEVELS, Brick, create_level_bricks
+from game.bricks import LEVELS_HARD, Brick, create_level_bricks
 from game.mechanics import EffectsManager, PowerUp, maybe_spawn_powerup
 from game.paddle import Paddle
 from game.storage import load_results, save_result
@@ -20,17 +20,32 @@ class GameEngine:
         level: Текущий номер билета
     """
 
-    def __init__ (self, headless: bool = False) -> None:
+    def __init__ (
+        self,
+        headless: bool = False,
+        player_name: str = "Игрок",
+        difficulty: str = "normal",
+        speed_factor: float = 1.0,
+        initial_lives: int = settings.INITIAL_LIVES,            
+    ) -> None:
         """ Инициализирует pygame, экран, часы и шрифты
         
         Args:
             headless: Если ``True``, рендеринг идет в буферную поверхность без окна
-        
+            player_name: Имя игрока,
+            difficulty: Выбранная уровень сложности.
+            speed_factor: Множитель базовой скорости мяча.
+            initial_lives: Количество игровых попыток.
         """
         if not pygame.get_init():
             pygame.init()
         
         self.headless = headless
+        self.player_name = player_name
+        self.difficulty = difficulty
+        self.speed_factor = speed_factor
+        self.initial_lives = initial_lives
+
         if headless:
             self.screen = pygame.Surface((settings.SCREEN_WIDTH, settings.SCREEN_HEIGHT))
         else:
@@ -50,9 +65,17 @@ class GameEngine:
         self.bricks: list[Brick] = []
         self.powerups: list[PowerUp] = []
 
+        """Сложность влияет на скорость мяча и вероятность бонусов"""
+        if difficulty == "hard":
+            self.ball.set_speed_factor(speed_factor * 1.5)  # ускорение + множитель сложности
+            self.powerup_chance = settings.POWERUP_DROP_CHANCE_HARD
+        else:
+            self.ball.set_speed_factor(speed_factor)
+            self.powerup_chance = settings.POWERUP_DROP_CHANCE_NORMAL
+
         self.state = "menu"  # начальное состояние игры
         self.score = 0
-        self.lives = settings.INITIAL_LIVES
+        self.lives = initial_lives
         self.level = 1
         records = load_results()
         self.best_score = int(records[0].get("score", 0)) if records else 0
@@ -67,7 +90,7 @@ class GameEngine:
             keep_menu: Если ``True``, оставляет игру в состоянии стартового меню.
         """
         self.score = 0
-        self.lives = settings.INITIAL_LIVES
+        self.lives = self.initial_lives
         self.saved = False
         self.effects.phrase_timer = 0.0
         self._load_level(1)
@@ -76,17 +99,28 @@ class GameEngine:
     def _load_level(self, level: int) -> None:
         """Загружает кирпичи уровня и сбрасывает платформу, мяч эффекты."""
         self.level = level
-        self.bricks = create_level_bricks(level)
+        self.bricks = create_level_bricks(level, difficulty=self.difficulty)
         self.powerups.clear()
         self.paddle.reset()
         self.ball.reset(self.paddle.rect)
         self.effects.clear(self.paddle, self.ball)
+        if self.difficulty == "hard":
+            self.ball.set_speed_factor(self.speed_factor * 1.5)
+        else:
+            self.ball.set_speed_factor(self.speed_factor)
 
     def _finish_game(self, won: bool) -> None:
         """Завершает сессию (зачет или пересдача) и сохраняет результат."""
         self.state = "victory" if won else "game_over"
         if not self.saved:
-            save_result(self.score, self.level, won)
+            save_result(
+                self.score, 
+                self.level,
+                won,
+                self.player_name,
+                self.difficulty,
+                self.initial_lives,
+            )
             self.best_score = max(self.best_score, self.score)
             self.saved = True
 
@@ -139,7 +173,7 @@ class GameEngine:
             if not brick.destroyed and self.ball.bounce_off_rect(brick.rect):
                 self.score += brick.hit()
                 if brick.destroyed:
-                    bonus = maybe_spawn_powerup(brick.rect)
+                    bonus = maybe_spawn_powerup(brick.rect, chance=self.powerup_chance)
                     if bonus:
                         self.powerups.append(bonus)
                 break
@@ -151,7 +185,7 @@ class GameEngine:
         self.powerups = [p for p in self.powerups if p.active]
 
         if all(b.destroyed for b in self.bricks):
-            if self.level >= len(LEVELS):
+            if self.level >= len(LEVELS_HARD):
                 self._finish_game(won=True)
             else:
                 self.state = "level_clear"
@@ -166,7 +200,7 @@ class GameEngine:
             (0, 0, settings.SCREEN_WIDTH, settings.HUD_HEIGHT)
         )
         hud_text = (
-            f"Билет: {self.level}/{len(LEVELS)}   |   Попытки: {self.lives}   |   "
+            f"Билет: {self.level}/{len(LEVELS_HARD)}   |   Попытки: {self.lives}   |   "
             f"Счет: {self.score}   |   Рекорд: {self.best_score}"
         )
         

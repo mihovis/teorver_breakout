@@ -66,23 +66,30 @@ class Brick:
         label = active_font.render(self.text, True, settings.TEXT_COLOR)
         surface.blit(label, label.get_rect(center=self.rect.center))
 
-LEVELS = (
+LEVELS_NORMAL = (
     ("212121", "111111", "121121", "111111"),
     ("221122", "121121", "112211", "211112"),
     ("222222", "212212", "121121", "111111"),
 )
 
-def create_level_bricks(level: int) -> list[Brick]:
+LEVELS_HARD = (
+    ("222222", "222222", "222222", "212212"),
+    ("222222", "221122", "221122", "221122"),
+    ("222222", "222222", "212212", "221122"),
+)
+
+def create_level_bricks(level: int, difficulty: str = "normal") -> list[Brick]:
     """
     Создаёт сетку кирпичей для указанного уровня.
 
     Args:
         level: Номер уровня (начиная с 1).
+        difficulty: Уровень сложности ("normal" — базовая раскладка, "hard" — больше бронированных блоков).
 
     Returns:
         list[Brick]: Список объектов, отцентрированный по ширине экрана.
     """
-    layout = LEVELS[(level - 1) % len(LEVELS)]
+    layout = (LEVELS_HARD if difficulty == "hard" else LEVELS_NORMAL)[(level - 1) % len(LEVELS_HARD)]
     cols = len(layout[0])
     total_w = cols * settings.BRICK_WIDTH + (cols - 1) * settings.BRICK_GAP
     start_x = (settings.SCREEN_WIDTH - total_w) // 2
