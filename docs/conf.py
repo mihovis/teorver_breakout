@@ -18,10 +18,10 @@ extensions = [
     "sphinx.ext.viewcode",
     ]
 
-templates_path = ['_templates']
+napoleon_use_ivar = True
+
 exclude_patterns = ['_build', 'Thumbs.db', '.DS_Store']
 
 language = 'ru'
 
 html_theme = 'alabaster'
-html_static_path = ['_static']
